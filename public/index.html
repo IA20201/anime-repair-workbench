@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>动漫修复工作台</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/icon.svg" alt="">动漫修复工作台</a>
+    <span id="connection" class="device-chip">连接本机…</span>
+    <div class="top-actions">
+      <label class="theme"><span>主题</span><select id="theme" aria-label="主题"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+      <button id="help" class="quiet" title="查看快捷键">快捷键</button>
+      <button id="settings" class="quiet">设置</button>
+      <button id="pick" class="primary">打开图片 <kbd>Ctrl+O</kbd></button>
+    </div>
+  </header>
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="controls">
+        <section>
+          <h2>处理模式</h2>
+          <div id="modes" class="segments" role="group" aria-label="处理模式">
+            <button data-value="repair" aria-pressed="true">仅修复</button><button data-value="upscale" aria-pressed="false">仅放大</button><button data-value="repair_upscale" aria-pressed="false">修复 + 放大</button>
+          </div>
+        </section>
+        <section id="repair-controls">
+          <div class="section-title"><h2>修复强度</h2><span id="repair-label" class="label-chip">推荐</span></div>
+          <div id="presets" class="cards" role="group" aria-label="修复强度">
+            <button data-value="gentle"><b>轻柔</b><small>80%</small></button><button data-value="normal" aria-pressed="true"><b>推荐</b><small>60%</small></button><button data-value="strong"><b>强力</b><small>45%</small></button>
+          </div>
+          <details><summary>微调修复参数</summary>
+            <label class="field"><span>预缩比例 <output id="down-label">60%</output></span><input id="down" type="range" min="25" max="100" value="60"></label>
+            <label class="field inline"><span>L0 强度</span><input id="l0" type="number" min="0" max="0.02" step="0.0001" value="0.001"></label>
+            <p class="hint">L0 设为 0 可关闭细纹理平滑。</p>
+          </details>
+          <div class="section-title sub-section"><h2>自动人物保护</h2><span id="protect-label" class="label-chip">关闭</span></div>
+          <div id="protects" class="segments" role="group" aria-label="自动人物保护">
+            <button data-value="off" aria-pressed="true">关闭</button><button data-value="character">保护人物</button><button data-value="background">只修人物</button>
+          </div>
+          <div id="protect-options" hidden>
+            <label class="field"><span>保护强度 <output id="protect-strength-label">90%</output></span><input id="protect-strength" type="range" min="10" max="100" step="5" value="90"></label>
+            <label class="field"><span>边缘羽化 <output id="protect-feather-label">8 px</output></span><input id="protect-feather" type="range" min="0" max="32" step="1" value="8"></label>
+            <p class="hint" id="protect-hint">自动识别二次元人物并混回原图，只修复背景。</p>
+          </div>
+        </section>
+        <section id="scale-controls" hidden>
+          <div class="section-title"><h2>输出倍率</h2><span id="model-label" class="label-chip"></span></div>
+          <div id="scales" class="segments" role="group" aria-label="输出倍率"><button data-value="2" aria-pressed="true">2×</button><button data-value="3">3×</button><button data-value="4">4×</button></div>
+          <details><summary>放大模型与降噪</summary>
+            <label class="field inline"><span>模型</span><select id="model"></select></label>
+            <label class="field inline"><span>降噪</span><select id="noise"></select></label>
+            <label class="field inline"><span>SyncGap</span><select id="syncgap"><option>3</option><option>2</option><option>1</option><option>0</option></select></label>
+          </details>
+        </section>
+        <section id="selection" hidden>
+          <div class="section-title"><h2>当前图片</h2><span class="label-chip" id="job-state"></span></div>
+          <p id="job-name" class="filename"></p>
+          <p id="job-size" class="hint"></p>
+          <p id="job-stage" class="hint" aria-live="polite"></p>
+          <progress id="job-progress" hidden></progress>
+          <div class="buttons">
+            <button id="cancel" class="secondary" hidden>取消任务</button>
+            <a id="download" class="primary" hidden>下载 PNG</a>
+            <button id="reveal" class="secondary" hidden>定位文件</button>
+          </div>
+        </section>
+      </div>
+      <div class="sidebar-footer"><span class="local-dot"></span><span>本机处理 · 自动保存</span><span class="version" id="version"></span></div>
+    </aside>
+    <div class="right">
+      <section class="viewer" aria-label="图片对比">
+        <div id="stage" class="stage">
+          <div id="empty" class="empty"><div class="drop-symbol" aria-hidden="true">＋</div><h1>拖入图片开始处理</h1><p>也可以粘贴剪贴板图片，或从电脑选择</p><button id="empty-pick" class="secondary">选择图片</button><p class="formats">PNG · JPEG · WebP · AVIF · TIFF · GIF</p></div>
+          <div id="plane" class="plane" hidden>
+            <img id="result-image" alt="处理结果" draggable="false">
+            <img id="source-image" alt="原图" draggable="false">
+            <img id="mask-image" alt="保护区范围" draggable="false" hidden>
+            <div id="split-line" class="split-line" hidden><button id="split" type="button" role="slider" aria-label="原图与结果分割位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">‹ ›</button></div>
+          </div>
+          <div id="comparison-labels" class="comparison-labels" hidden><span id="source-label">原图</span><span id="result-label">结果</span></div>
+          <span class="preview-label" id="preview-label" hidden>缩略预览</span>
+        </div>
+        <div class="viewer-bar">
+          <div id="views" class="segments" role="group" aria-label="比较方式"><button data-value="split" aria-pressed="true">对比 <kbd>1</kbd></button><button data-value="source">原图 <kbd>2</kbd></button><button data-value="result">结果 <kbd>3</kbd></button></div>
+          <button id="mask-toggle" class="quiet" type="button" aria-pressed="false" hidden title="点击常显，或按住 M 临时查看保护区">保护区 <kbd>M</kbd></button>
+          <div class="zoom"><button id="zoom-out" class="quiet" aria-label="缩小">−</button><button id="fit" class="quiet" title="适合画面 (F)">适屏</button><button id="zoom-label" class="quiet" title="预览像素 100% (0)">—</button><button id="zoom-in" class="quiet" aria-label="放大">+</button></div>
+        </div>
+      </section>
+      <section class="queue" aria-label="任务队列">
+        <div class="queue-header"><h2>处理队列 <span id="queue-count" class="label-chip">0</span></h2><span id="queue-summary" aria-live="polite"></span><div class="queue-actions"><button id="clear-finished" class="quiet" type="button" disabled>清空已完成</button><button id="pause" class="quiet" type="button">暂停队列</button></div></div>
+        <div id="queue-items" class="queue-items"></div>
+      </section>
+    </div>
+  </main>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <input id="files" type="file" accept="image/*,.avif,.tif,.tiff" multiple hidden>
+  <dialog id="settings-dialog">
+    <header><h2>设置</h2><form method="dialog"><button class="quiet" aria-label="关闭设置">✕</button></form></header>
+    <div id="engine-settings"></div>
+    <footer><button id="quit" class="secondary">退出本地服务</button><form method="dialog"><button class="primary">完成</button></form></footer>
+  </dialog>
+  <dialog id="help-dialog">
+    <header><h2>快捷键</h2><form method="dialog"><button class="quiet" aria-label="关闭快捷键">✕</button></form></header>
+    <dl class="shortcuts"><dt>打开 / 粘贴</dt><dd><kbd>Ctrl+O</kbd> <kbd>Ctrl+V</kbd></dd><dt>对比 / 原图 / 结果</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dd><dt>切换 / 按住查看原图</dt><dd><kbd>X</kbd> <kbd>Z</kbd></dd><dt>按住查看保护区</dt><dd><kbd>M</kbd></dd><dt>适屏 / 预览像素 100%</dt><dd><kbd>F</kbd> <kbd>0</kbd></dd><dt>缩放 / 平移</dt><dd>滚轮 / 拖动画面</dd><dt>上一张 / 下一张</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd><dt>下载结果</dt><dd><kbd>Ctrl+S</kbd></dd></dl>
+  </dialog>
+</body>
+</html>

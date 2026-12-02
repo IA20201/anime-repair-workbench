@@ -1,0 +1,7 @@
+node_modules/
+runtime/
+outputs/
+.tmp/
+.planning/
+
+DESIGN_PROPOSAL.md

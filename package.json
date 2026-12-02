@@ -1,0 +1,19 @@
+{
+  "name": "waifu-workbench",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.5.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test:hardware": "node scripts/verify-hardware.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "onnxruntime-node": "^1.31.1",
+    "sharp": "0.34.5"
+  }
+}
